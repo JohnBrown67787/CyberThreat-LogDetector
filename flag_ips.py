@@ -1,29 +1,60 @@
 import json
+import re
+from parser import detect_failed_ips
 
-# Example parsed IPs input: mapping IP -> list of events
-# Replace this with your actual parsed IPs from first task
-parsed_ips = {
-    "192.168.0.1": ["FAIL", "FAIL", "FAIL"],
-    "10.0.0.1": ["FAIL", "SUCCESS", "FAIL"],
-    "1.1.1.1": ["FAIL", "FAIL", "FAIL"]
-}
+# Configuration
+LOG_FILE = "sample_logs.txt"
+OUTPUT_FILE = "flagged_IPs.json"
+FAILED_LOGIN_THRESHOLD = 5
 
-# Detection rule: flag IPs with 3+ failed logins
-FAILED_LOGIN_THRESHOLD = 3
+def main():
+    try:
+        # 1. Read log lines
+        with open(LOG_FILE, "r") as f:
+            log_lines = [line.strip() for line in f if line.strip()]
+        
+        # 2. Detect failed IPs using the parser logic
+        detected_ips = detect_failed_ips(log_lines, threshold=FAILED_LOGIN_THRESHOLD)
+        
+        # 3. Map IPs to rules, count attempts, and track timestamps
+        from collections import defaultdict
+        fail_count = defaultdict(int)
+        last_seen = {}
+        
+        # Regex to capture timestamp at start of line
+        ts_pattern = re.compile(r"^(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2})")
 
-flagged_ips = []
+        for line in log_lines:
+            if "STATUS=FAIL" in line:
+                for ip in detected_ips:
+                    if f"IP={ip}" in line:
+                        fail_count[ip] += 1
+                        ts_match = ts_pattern.search(line)
+                        if ts_match:
+                            last_seen[ip] = ts_match.group(1)
 
-for ip, events in parsed_ips.items():
-    fail_count = events.count("FAIL")
-    if fail_count >= FAILED_LOGIN_THRESHOLD:
-        flagged_ips.append({
-            "ip": ip,
-            "failed_attempts": fail_count,
-            "rule_triggered": f"{FAILED_LOGIN_THRESHOLD}+ failed logins"
-        })
+        flagged_ips = []
+        for ip in detected_ips:
+            flagged_ips.append({
+                "ip": ip,
+                "failed_attempts": fail_count[ip],
+                "last_seen": last_seen.get(ip, "Unknown"),
+                "rule_triggered": f"REGEX_MATCH: {FAILED_LOGIN_THRESHOLD}+ failed login attempts"
+            })
 
-# Output to flagged_IPs.json
-with open("flagged_IPs.json", "w") as f:
-    json.dump(flagged_ips, f, indent=4)
+        # 4. Output to flagged_IPs.json
+        with open(OUTPUT_FILE, "w") as f:
+            json.dump(flagged_ips, f, indent=4)
 
-print(f"{len(flagged_ips)} IPs flagged. Output saved to flagged_IPs.json")
+        print(f"Analysis complete. {len(flagged_ips)} suspicious IPs flagged.")
+        print(f"Results saved to {OUTPUT_FILE}")
+
+    except FileNotFoundError:
+        print(f"Error: {LOG_FILE} not found. Please create it first.")
+    except Exception as e:
+        print(f"An unexpected error occurred: {e}")
+
+if __name__ == "__main__":
+    main()
+
+

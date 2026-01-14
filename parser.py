@@ -1,7 +1,7 @@
 import re
 from collections import defaultdict
 
-def detect_failed_ips(log_lines, threshold=3):
+def detect_failed_ips(log_lines, threshold=5):
     fail_count = defaultdict(int)
     result = set()
     pattern = re.compile(r"IP=([0-9.]+)\s+STATUS=FAIL")

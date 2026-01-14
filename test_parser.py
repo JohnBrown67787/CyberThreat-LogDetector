@@ -1,17 +1,21 @@
 import pytest
 from parser import detect_failed_ips
 
-def test_detects_exactly_three_failed_attempts():
+def test_detects_exactly_five_failed_attempts():
     logs = [
         "2025-01-10 10:00:01 IP=192.168.0.1 STATUS=FAIL",
         "2025-01-10 10:00:02 IP=192.168.0.1 STATUS=FAIL",
         "2025-01-10 10:00:03 IP=192.168.0.1 STATUS=FAIL",
+        "2025-01-10 10:00:04 IP=192.168.0.1 STATUS=FAIL",
+        "2025-01-10 10:00:05 IP=192.168.0.1 STATUS=FAIL",
     ]
     result = detect_failed_ips(logs)
     assert result == {"192.168.0.1"}
 
 def test_does_not_detect_below_threshold():
     logs = [
+        "2025-01-10 IP=192.168.0.2 STATUS=FAIL",
+        "2025-01-10 IP=192.168.0.2 STATUS=FAIL",
         "2025-01-10 IP=192.168.0.2 STATUS=FAIL",
         "2025-01-10 IP=192.168.0.2 STATUS=FAIL",
     ]
@@ -24,6 +28,8 @@ def test_ignores_success_logins():
         "2025-01-10 IP=10.0.0.1 STATUS=SUCCESS",
         "2025-01-10 IP=10.0.0.1 STATUS=FAIL",
         "2025-01-10 IP=10.0.0.1 STATUS=FAIL",
+        "2025-01-10 IP=10.0.0.1 STATUS=FAIL",
+        "2025-01-10 IP=10.0.0.1 STATUS=FAIL",
     ]
     result = detect_failed_ips(logs)
     assert result == {"10.0.0.1"}
@@ -33,6 +39,10 @@ def test_detects_multiple_ips():
         "2025-01-10 IP=1.1.1.1 STATUS=FAIL",
         "2025-01-10 IP=1.1.1.1 STATUS=FAIL",
         "2025-01-10 IP=1.1.1.1 STATUS=FAIL",
+        "2025-01-10 IP=1.1.1.1 STATUS=FAIL",
+        "2025-01-10 IP=1.1.1.1 STATUS=FAIL",
+        "2025-01-10 IP=2.2.2.2 STATUS=FAIL",
+        "2025-01-10 IP=2.2.2.2 STATUS=FAIL",
         "2025-01-10 IP=2.2.2.2 STATUS=FAIL",
         "2025-01-10 IP=2.2.2.2 STATUS=FAIL",
         "2025-01-10 IP=2.2.2.2 STATUS=FAIL",
@@ -66,6 +76,8 @@ def test_handles_mixed_timestamp_formats():
         "2025-01-10 10:00:01 IP=7.7.7.7 STATUS=FAIL",
         "2025-01-10T10:00:02Z IP=7.7.7.7 STATUS=FAIL",
         "2025-01-10 10:00:03+00:00 IP=7.7.7.7 STATUS=FAIL",
+        "2025-01-10 10:00:04 IP=7.7.7.7 STATUS=FAIL",
+        "2025-01-10 10:00:05 IP=7.7.7.7 STATUS=FAIL",
     ]
     result = detect_failed_ips(logs)
     assert result == {"7.7.7.7"}

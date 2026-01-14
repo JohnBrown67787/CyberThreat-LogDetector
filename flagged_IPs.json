@@ -1,0 +1,14 @@
+[
+    {
+        "ip": "8.8.8.8",
+        "failed_attempts": 6,
+        "last_seen": "2025-01-14 10:01:00",
+        "rule_triggered": "REGEX_MATCH: 5+ failed login attempts"
+    },
+    {
+        "ip": "192.168.1.10",
+        "failed_attempts": 5,
+        "last_seen": "2025-01-14 10:00:20",
+        "rule_triggered": "REGEX_MATCH: 5+ failed login attempts"
+    }
+]
